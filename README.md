@@ -9,7 +9,7 @@
 - Rust：预装最新 stable 最小工具链及 `wasm32-unknown-unknown` 编译目标。
 - Go：从官方镜像预装最新稳定版。
 - 编辑器：内置最新版 Neovim（Tarball），配置 AstroNvim，包含 Mason 所需运行时（Python）。
-- 终端复用器：tmux，配置文件来自个人 dotfiles。
+- 终端复用器：tmux（配置来自个人 dotfiles）和 Rex（官方 stable 版）。
 - Shell：默认进入 zsh（Oh My Zsh 在 root 下启用，常用插件与别名已配置）。
 - 构建发布：支持本地构建，也可用 GitHub Actions 推送到 GHCR 以便拉取。
 - 额外 CLI：全局安装 `@openai/codex`、`@anthropic-ai/claude-code`、`zcode-app-cli` 与 Pi（`@earendil-works/pi-coding-agent`），通过官方脚本安装 Antigravity CLI（`agy`）。

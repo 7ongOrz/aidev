@@ -180,6 +180,14 @@ RUN set -eux; \
     npm cache clean --force; \
     rm -rf "${HOME}/.cache/nvim" "${HOME}/.local/state/nvim"
 
+# 安装 Rex（官方脚本，stable，支持多架构）
+ADD https://blob.superlogical.com/api/releases/rex/stable /tmp/rex.json
+RUN set -eux; \
+    rm -f /tmp/rex.json; \
+    curl -fsSL https://pkgs.superlogical.com/rex/install.sh | sh -s -- --tarball --channel stable; \
+    rex terminfo setup --system; \
+    rex version
+
 # AI CLI 分段安装，更新较频繁的包靠后，减少后续安装层缓存失效
 # 安装 Pi 本体（插件在容器内手动安装）
 ADD https://registry.npmjs.org/@earendil-works/pi-coding-agent/latest /tmp/pi-agent.json
