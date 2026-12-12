@@ -10,13 +10,14 @@
 - Go：从官方镜像预装最新稳定版。
 - 编辑器：内置最新版 Neovim（Tarball），配置 AstroNvim，包含 Mason 所需运行时（Python）。
 - 终端复用器：tmux（配置来自个人 dotfiles）和 Rex（官方 stable 版）。
-- Shell：默认进入 zsh（Oh My Zsh 在 root 下启用，常用插件与别名已配置）。
+- 默认启动 OpenSSH 服务，root 的登录 Shell 为 zsh（Oh My Zsh）。
 - 构建发布：支持本地构建，也可用 GitHub Actions 推送到 GHCR 以便拉取。
 - 额外 CLI：全局安装 `@openai/codex`、`@anthropic-ai/claude-code`、`zcode-app-cli` 与 Pi（`@earendil-works/pi-coding-agent`），通过官方脚本安装 Antigravity CLI（`agy`）。
 
 ## 主要文件
 
 - `Dockerfile`：镜像定义（无代理、无字体）。
+- `docker-entrypoint.sh` 和 `sshd.conf` 用于启动和配置 SSH 服务。
 - `.zshrc`、`.vimrc`：根目录下的个人配置，构建时复制到容器中。
 - `.dockerignore`：裁剪构建上下文。
 - `.github/workflows/docker.yml`：CI 构建并推送到 `ghcr.io/<owner>/<repo>`。
@@ -24,12 +25,19 @@
 ## 本地构建与运行
 
 - 构建：`docker build --pull -t <repo>:latest .`
-- 进入：`docker run -it --rm <repo>:latest`（默认 zsh，工作目录为 `~`）
-- 挂载本地目录：`docker run -it --rm -v $(pwd):/workspace <repo>:latest`
+- 临时进入 zsh 可运行 `docker run -it --rm <repo>:latest zsh`。
+- 挂载本地目录并进入 zsh 可运行 `docker run -it --rm -v "$(pwd):/workspace" <repo>:latest zsh`。
 - 指定 bash：`docker run -it --rm --entrypoint /bin/bash <repo>:latest`
 - 一次性命令：`docker run --rm <repo>:latest -lc 'node -v'`
 
-说明：环境通过 APT/官方脚本/NodeSource 管理与安装。
+### SSH
+
+```bash
+docker run -itd -p 2222:22 --name ai ghcr.io/7ongorz/aidev:latest
+docker exec -it ai passwd root
+```
+
+SSH 仅允许 root 密码登录。`-p 2222:22` 默认绑定宿主机所有地址，请限制入站来源。
 
 ## Pi agent
 
@@ -39,7 +47,7 @@ Pi 本体安装命令（镜像已预装）：
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 ```
 
-运行容器时添加 `-v "$HOME/.pi:/root/.pi"`，持久化插件、配置、技能和会话；重建容器时复用同一目录。
+如需持久化 Pi 插件、配置、技能和会话，可在启动容器时添加 `-v "$HOME/.pi:/root/.pi"`。
 
 首次在容器内安装插件：
 
@@ -65,9 +73,9 @@ pi install npm:pi-memory
 
 镜像设置 `PI_BG_FEATURES=process`，安装 `pi-background-tasks` 后仅启用后台进程管理。
 
-Context7 插件无需配置 API Key 即可使用（按 IP 限速）；如需更高额度，可在 [Context7 控制台](https://context7.com/dashboard)生成 Key，并设置环境变量 `CONTEXT7_API_KEY`。Docker 中可将 `CONTEXT7_API_KEY=<key>` 保存到宿主机文件，创建或重建容器时通过 `--env-file <宿主机文件路径>` 传入。
+Context7 插件无需 API Key 即可使用（按 IP 限速）。如需更高额度，可在 [Context7 控制台](https://context7.com/dashboard)生成 Key，在启动 Pi 的环境中设置 `CONTEXT7_API_KEY`。
 
-技能放在 `~/.pi/agent/skills/<名称>/SKILL.md`，随挂载卷持久化。
+技能放在 `~/.pi/agent/skills/<名称>/SKILL.md`。
 
 安装和管理方式见 [Pi 官方快速开始](https://pi.dev/docs/latest/quickstart)及[包管理文档](https://pi.dev/docs/latest/packages)。
 

@@ -27,7 +27,7 @@ RUN set -eux; \
         wget \
         rsync \
         git \
-        openssh-client \
+        openssh-server \
         vim \
         zsh \
         tmux \
@@ -67,6 +67,7 @@ RUN set -eux; \
     sed -i 's/# en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen; \
     locale-gen en_US.UTF-8; \
     update-locale LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8; \
+    rm -f /etc/ssh/ssh_host_*; \
     apt-get clean; \
     rm -rf /var/cache/apt/archives/* /var/lib/apt/lists/*
 
@@ -226,17 +227,34 @@ RUN set -eux; \
     agy --version; \
     rm -rf "${HOME}/.cache/antigravity"
 
-# 手动安装后台插件后，仅启用进程管理（命令、日志与完成通知）
-ENV PI_BG_FEATURES=process
+# Pi 插件默认配置
+ENV PI_BG_FEATURES=process \
+    PI_MEMORY_EXIT_SUMMARY=0
 
+# 补齐 SSH 和 Rex 启动 zsh 时缺少的环境变量
+RUN cat >> /etc/zsh/zshenv <<'EOF'
+
+typeset -U path PATH
+path=(/usr/local/go/bin "$HOME/.cargo/bin" $path)
+export BUN_INSTALL="${BUN_INSTALL:-/usr/local/bun}"
+export COLORTERM="${COLORTERM:-truecolor}"
+export PI_BG_FEATURES="${PI_BG_FEATURES:-process}"
+export PI_MEMORY_EXIT_SUMMARY="${PI_MEMORY_EXIT_SUMMARY:-0}"
+EOF
+
+COPY sshd.conf /etc/ssh/sshd_config.d/00-aidev.conf
+COPY --chmod=0755 docker-entrypoint.sh /usr/local/bin/aidev-entrypoint
 COPY .vimrc /root/.vimrc
 COPY .zshrc /root/.zshrc
 
 WORKDIR /root
 
 # 切换默认 shell 为 zsh
-RUN chsh -s /usr/bin/zsh root
+RUN chsh -s /usr/bin/zsh root \
+    && mkdir -p /etc/aidev \
+    && ln -s /etc/aidev/zshenv /root/.zshenv
 
-# 默认启动 zsh 登录 shell；一次性命令可 docker run ... -lc "cmd"
-ENTRYPOINT ["/usr/bin/zsh"]
-CMD ["-l"]
+# 默认启动 SSH 服务
+EXPOSE 22
+ENTRYPOINT ["/usr/local/bin/aidev-entrypoint"]
+CMD ["sshd"]
