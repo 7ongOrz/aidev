@@ -227,6 +227,10 @@ RUN set -eux; \
     agy --version; \
     rm -rf "${HOME}/.cache/antigravity"
 
+# 安装 Ghostty terminfo
+RUN --mount=type=bind,source=ghostty.terminfo,target=/tmp/ghostty.terminfo \
+    tic -x -o /usr/share/terminfo /tmp/ghostty.terminfo
+
 # Pi 插件默认配置
 ENV PI_BG_FEATURES=process \
     PI_MEMORY_EXIT_SUMMARY=0

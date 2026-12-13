@@ -27,6 +27,7 @@
 - 构建：`docker build --pull -t <repo>:latest .`
 - 临时进入 zsh 可运行 `docker run -it --rm <repo>:latest zsh`。
 - 挂载本地目录并进入 zsh 可运行 `docker run -it --rm -v "$(pwd):/workspace" <repo>:latest zsh`。
+- 如需沿用当前终端类型，可用 `docker exec -it -e TERM <容器名> zsh` 进入容器。
 - 指定 bash：`docker run -it --rm --entrypoint /bin/bash <repo>:latest`
 - 一次性命令：`docker run --rm <repo>:latest -lc 'node -v'`
 
